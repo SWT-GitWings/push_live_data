@@ -37,7 +37,7 @@ async function resolveMappedUsersWithDevices(userValue, userType) {
 
     if (ids.length === 0) { return []; }
 
-    let userQuery = "SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6";
+    let userQuery = "SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6 AND status = 1";
     const userParams = [ids];
 
     if (userType === 1) {
@@ -119,7 +119,7 @@ async function resolveMappedDisplay(typeOfData, userValue, imeiValue, userType) 
         if (ids.length === 0) { return []; }
 
         let query = `
-            SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6
+            SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6 AND status = 1
         `;
 
         let params = [ids];
@@ -235,7 +235,7 @@ router.get("/search/:type", async (req, res) => {
 
         if (type === "user") {
             const [rows] = await pool.query(
-                "SELECT id, name, email FROM users WHERE name LIKE ? OR email LIKE ? LIMIT 10",
+                "SELECT id, name, email FROM users WHERE (name LIKE ? OR email LIKE ?) AND role_id = 6 AND status = 1 LIMIT 10",
                 [like, like]
             );
 
