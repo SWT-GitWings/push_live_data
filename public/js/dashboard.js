@@ -296,13 +296,11 @@ async function loadReceiverMapping(id) {
       return;
     }
 
-    const { type_of_data, mapped_display } = data.receiver;
-    const isUser = type_of_data === "user";
+    const { mapped_imei_devices } = data.receiver;
 
-    currentType = type_of_data;
-    mappedHeading.textContent = isUser ? "Users" : "IMEI";
-
-    users = mapped_display || [];
+    currentType = 'imei';
+    mappedHeading.textContent = "IMEI";
+    users = mapped_imei_devices || [];
 
     renderUsers();
   } catch (error) {
@@ -471,7 +469,6 @@ saveBtn.addEventListener("click", async () => {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        type_of_data: currentType,
         values: validValues,
       }),
     });

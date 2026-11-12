@@ -193,7 +193,6 @@ async function selectReceiver(id, name) {
             return;
         }
 
-        mappedType = data.receiver.type_of_data;
         selectedDirectory = data.receiver.directory ?? "";
         selectedDirectoryDownload = data.receiver.directory_download ?? "";
         selectedUserDownload = data.receiver.user_download ?? "";

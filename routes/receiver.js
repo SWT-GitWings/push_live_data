@@ -32,13 +32,28 @@ function getDeviceStatus({ ignition, speed, device_updatedtime }) {
     return Number(speed) > 0 ? "Moving" : "Idle";
 }
 
-async function resolveMappedUsersWithDevices(userValue, userType) {
-    const ids = reverseIds((userValue || "").split(",").map(item => item.trim()).filter(Boolean));
+async function resolveMappedUsersWithDevices(imeiValue, userType) {
+    const ids = reverseIds((imeiValue || "").split(",").map(item => item.trim()).filter(Boolean));
 
     if (ids.length === 0) { return []; }
 
+    const [deviceRows] = await pool.query(
+        `SELECT id, user_id, vehicle_name, deviceimei, ignition, speed, device_updatedtime
+         FROM live_data
+         WHERE deviceimei IN (?)
+         ORDER BY device_updatedtime DESC`,
+        [ids]
+    );
+
+    let userIds = [];
+    for (const device of deviceRows) {
+        if (!userIds.includes(String(device.user_id))) {
+            userIds.push(String(device.user_id));
+        }
+    }
+
     let userQuery = "SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6 AND status = 1";
-    const userParams = [ids];
+    const userParams = [userIds];
 
     if (userType === 1) {
         userQuery += " AND admin_id != ?";
@@ -49,13 +64,6 @@ async function resolveMappedUsersWithDevices(userValue, userType) {
     }
 
     const [userRows] = await pool.query(userQuery, userParams);
-    const [deviceRows] = await pool.query(
-        `SELECT id, user_id, vehicle_name, deviceimei, ignition, speed, device_updatedtime
-         FROM live_data
-         WHERE user_id IN (?)
-         ORDER BY device_updatedtime DESC`,
-        [ids]
-    );
 
     const devicesByUserId = new Map();
 
@@ -72,7 +80,7 @@ async function resolveMappedUsersWithDevices(userValue, userType) {
 
     const usersById = new Map(userRows.map(user => [String(user.id), user]));
 
-    return ids.map((id) => {
+    return userIds.map((id) => {
         const user = usersById.get(String(id));
 
         if (!user) { return null; }
@@ -86,92 +94,80 @@ async function resolveMappedUsersWithDevices(userValue, userType) {
     }).filter(Boolean);
 }
 
-async function resolveMappedImeiDevices(imeiValue) {
+async function resolveMappedImeiDevices(imeiValue, userType) {
     const imeis = reverseIds((imeiValue || "").split(",").map(item => item.trim()).filter(Boolean));
 
     if (imeis.length === 0) { return []; }
 
-    const [deviceRows] = await pool.query(
-        `SELECT id, user_id, vehicle_name, deviceimei, ignition, speed, device_updatedtime
-         FROM live_data
-         WHERE deviceimei IN (?)
-         ORDER BY device_updatedtime DESC`,
+    const [imeiRows] = await pool.query(
+        `SELECT vehicle_name, deviceimei FROM live_data WHERE deviceimei IN (?)`,
         [imeis]
     );
 
-    const devicesByImei = new Map(deviceRows.map(device => [
-        String(device.deviceimei),
-        { ...device, status: getDeviceStatus(device) }
-    ]));
+    const imeiMap = new Map(
+        imeiRows.map(row => [
+            String(row.deviceimei),
+            `${row.vehicle_name}(${row.deviceimei})`
+        ])
+    );
 
-    return imeis.map(imei => devicesByImei.get(String(imei)) || {
-        vehicle_name: "Unknown vehicle",
-        deviceimei: imei,
-        status: "Inactive"
-    });
+    return imeis.map(imei => ({
+        value: imei,
+        label: imeiMap.get(String(imei)) || imei
+    }));
 }
 
-async function resolveMappedDisplay(typeOfData, userValue, imeiValue, userType) {
+async function resolveMappedDisplay(imeiValue, userType) {
 
-    if (typeOfData === "user") {
-        const ids = reverseIds((userValue || "").split(",").map(item => item.trim()).filter(Boolean));
+    const ids = reverseIds((imeiValue || "").split(",").map(item => item.trim()).filter(Boolean));
 
-        if (ids.length === 0) { return []; }
+    if (ids.length === 0) { return []; }
 
-        let query = `
+    const [deviceRows] = await pool.query(
+        `SELECT id, user_id, vehicle_name, deviceimei, ignition, speed, device_updatedtime
+            FROM live_data
+            WHERE deviceimei IN (?)
+            ORDER BY device_updatedtime DESC`,
+        [ids]
+    );
+
+    let userIds = [];
+    for (const device of deviceRows) {
+        if (!userIds.includes(String(device.user_id))) {
+            userIds.push(String(device.user_id));
+        }
+    }
+
+    if (userIds.length === 0) { return []; }
+
+    let query = `
             SELECT id, name, email FROM users WHERE id IN (?) AND role_id = 6 AND status = 1
         `;
 
-        let params = [ids];
+    let params = [userIds];
 
-        if (userType === 1) {
-            query += ` AND admin_id != ?`;
-            params.push(1);
+    if (userType === 1) {
+        query += ` AND admin_id != ?`;
+        params.push(1);
 
-        } else if (userType === 2) {
-            query += ` AND admin_id = ?`;
-            params.push(1);
-        }
-
-        const [userRows] = await pool.query(query, params);
-
-        const userMap = new Map(
-            userRows.map(user => [
-                String(user.id),
-                `${user.name}(${user.email})`
-            ])
-        );
-
-        return ids.map(id => ({
-            value: id,
-            label: userMap.get(String(id)) || id
-        }));
+    } else if (userType === 2) {
+        query += ` AND admin_id = ?`;
+        params.push(1);
     }
 
-    if (typeOfData === "imei") {
-        const imeis = reverseIds((imeiValue || "").split(",").map(item => item.trim()).filter(Boolean));
+    const [userRows] = await pool.query(query, params);
 
-        if (imeis.length === 0) { return []; }
+    const userMap = new Map(
+        userRows.map(user => [
+            String(user.id),
+            `${user.name}(${user.email})`
+        ])
+    );
 
-        const [imeiRows] = await pool.query(
-            `SELECT vehicle_name, deviceimei FROM live_data WHERE deviceimei IN (?)`,
-            [imeis]
-        );
-
-        const imeiMap = new Map(
-            imeiRows.map(row => [
-                String(row.deviceimei),
-                `${row.vehicle_name}(${row.deviceimei})`
-            ])
-        );
-
-        return imeis.map(imei => ({
-            value: imei,
-            label: imeiMap.get(String(imei)) || imei
-        }));
-    }
-
-    return [];
+    return userIds.map(id => ({
+        value: id,
+        label: userMap.get(String(id)) || id
+    }));
 }
 
 /*
@@ -279,7 +275,7 @@ router.get("/:id", async (req, res) => {
 
     try {
         const [rows] = await pool.query(
-            "SELECT receiver_name, directory, directory_download, user_download, imei_download, alert_download, type_of_data, user_value, imei_value FROM custom_push_api WHERE id = ?",
+            "SELECT receiver_name, directory, directory_download, user_download, imei_download, alert_download, user_value, imei_value FROM custom_push_api WHERE id = ?",
             [req.params.id]
         );
 
@@ -297,17 +293,13 @@ router.get("/:id", async (req, res) => {
             user_download,
             imei_download,
             alert_download,
-            type_of_data,
             user_value,
             imei_value
         } = rows[0];
-        const mappedDisplay = await resolveMappedDisplay(type_of_data, user_value, imei_value, req.session.user.type);
-        const mappedUsers = type_of_data === "user"
-            ? await resolveMappedUsersWithDevices(user_value, req.session.user.type)
-            : [];
-        const mappedImeiDevices = type_of_data === "imei"
-            ? await resolveMappedImeiDevices(imei_value)
-            : [];
+
+        const mappedDisplay = await resolveMappedDisplay(imei_value, req.session.user.type);
+        const mappedUsers = await resolveMappedUsersWithDevices(imei_value, req.session.user.type)
+        const mappedImeiDevices = await resolveMappedImeiDevices(imei_value, req.session.user.type);
 
         return res.json({
             success: true,
@@ -318,7 +310,6 @@ router.get("/:id", async (req, res) => {
                 user_download,
                 imei_download,
                 alert_download,
-                type_of_data,
                 user_value,
                 imei_value,
                 mapped_display: mappedDisplay,
@@ -345,14 +336,7 @@ router.get("/:id", async (req, res) => {
 
 router.put("/:id", async (req, res) => {
 
-    const { type_of_data, values } = req.body;
-
-    if (type_of_data !== "user" && type_of_data !== "imei") {
-        return res.status(400).json({
-            success: false,
-            message: "Invalid type_of_data."
-        });
-    }
+    const { values } = req.body;
 
     const joinedValues = Array.isArray(values)
         ? values.map(value => String(value).trim()).filter(Boolean).join(",")
@@ -362,10 +346,9 @@ router.put("/:id", async (req, res) => {
     const ipAddress = (req.headers["x-forwarded-for"] || "").split(",")[0].trim() || req.socket.remoteAddress;
 
     try {
-        const column = type_of_data === "user" ? "user_value" : "imei_value";
 
         const [result] = await pool.query(
-            `UPDATE custom_push_api SET ${column} = ?, updated_by = ?, ip_address = ? WHERE id = ?`,
+            `UPDATE custom_push_api SET imei_value = ?, updated_by = ?, ip_address = ? WHERE id = ?`,
             [joinedValues, updatedBy, ipAddress, req.params.id]
         );
 
