@@ -36,7 +36,7 @@ function getLocalDate(offset = 0) {
 }
 
 function getDownloadData({ userId = "", imei = "", name = "", downloadType = "", alertImei = "" } = {}) {
-    return `data-receiver-id="${escapeHtml(selectedReceiverId)}" data-date="${escapeHtml(selectedDate)}" data-directory="${escapeHtml(selectedDirectory + (alertImei === 2 ? '_ALERT' : ''))}" data-directory-download="${escapeHtml(selectedDirectoryDownload)}" data-user-download="${escapeHtml(selectedUserDownload)}" data-imei-download="${escapeHtml(selectedImeiDownload)}" data-alert-download="${escapeHtml(selectedAlertDownload)}"${downloadType ? ` data-download-type="${escapeHtml(downloadType)}"` : ""}${userId ? ` data-user-id="${escapeHtml(userId)}"` : ""}${imei ? ` data-imei="${escapeHtml(imei)}"` : ""}${name ? ` data-name="${escapeHtml(name)}"` : ""}`;
+    return `data-receiver-id="${escapeHtml(selectedReceiverId)}" data-date="${escapeHtml(selectedDate)}" data-directory="${escapeHtml(selectedDirectory + (alertImei ? '_ALERT' : ''))}" data-directory-download="${escapeHtml(selectedDirectoryDownload)}" data-user-download="${escapeHtml(selectedUserDownload)}" data-imei-download="${escapeHtml(selectedImeiDownload)}" data-alert-download="${escapeHtml(selectedAlertDownload)}"${downloadType ? ` data-download-type="${escapeHtml(downloadType)}"` : ""}${userId ? ` data-user-id="${escapeHtml(userId)}"` : ""}${imei ? ` data-imei="${escapeHtml(imei)}"` : ""}${name ? ` data-name="${escapeHtml(name)}"` : ""}`;
 }
 
 function formatDeviceUpdatedTime(value) {
