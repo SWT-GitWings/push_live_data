@@ -57,7 +57,7 @@ function renderDeviceRows(devices, userId = "", name = "") {
                 <td class="updated-time">${escapeHtml(formatDeviceUpdatedTime(device.device_updatedtime))}</td>
                 <td class="status-cell"><span class="status status-${device.status.toLowerCase()}">${device.status}</span></td>
                 ${selectedImeiDownload ? `<td class="action">` : ""}
-                ${selectedImeiDownload ? `<button class="download" type="button" ${getDownloadData({ userId, imei: device.deviceimei, name, alertImei: selectedImeiDownload === 2 })} title="Download ${escapeHtml(device.deviceimei)}">${selectedImeiDownload === 2 ? '&#x1f514;&darr;' : '&darr;'}  </button>` : ""}
+                ${selectedImeiDownload ? `<button class="download" type="button" ${getDownloadData({ userId, imei: device.deviceimei, name, alertImei: selectedImeiDownload === 2 })} title="${selectedImeiDownload === 2 ? 'Download Alert Logs' : 'Download Logs'} ${escapeHtml(device.deviceimei)}">${selectedImeiDownload === 2 ? '&#x1f514;&darr;' : '&darr;'}  </button>` : ""}
                 ${selectedImeiDownload ? `</td>` : ""}
             </tr>`).join("")
         : `<tr><td colspan="${selectedImeiDownload ? 5 : 4}">No devices found.</td></tr>`;
