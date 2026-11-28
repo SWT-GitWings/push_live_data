@@ -35,8 +35,8 @@ function getLocalDate(offset = 0) {
     return new Date(date.getTime() - timezoneOffset).toISOString().slice(0, 10);
 }
 
-function getDownloadData({ userId = "", imei = "", name = "", downloadType = "" } = {}) {
-    return `data-receiver-id="${escapeHtml(selectedReceiverId)}" data-date="${escapeHtml(selectedDate)}" data-directory="${escapeHtml(selectedDirectory)}" data-directory-download="${escapeHtml(selectedDirectoryDownload)}" data-user-download="${escapeHtml(selectedUserDownload)}" data-imei-download="${escapeHtml(selectedImeiDownload)}" data-alert-download="${escapeHtml(selectedAlertDownload)}"${downloadType ? ` data-download-type="${escapeHtml(downloadType)}"` : ""}${userId ? ` data-user-id="${escapeHtml(userId)}"` : ""}${imei ? ` data-imei="${escapeHtml(imei)}"` : ""}${name ? ` data-name="${escapeHtml(name)}"` : ""}`;
+function getDownloadData({ userId = "", imei = "", name = "", downloadType = "", alertImei = "" } = {}) {
+    return `data-receiver-id="${escapeHtml(selectedReceiverId)}" data-date="${escapeHtml(selectedDate)}" data-directory="${escapeHtml(selectedDirectory + (alertImei === 2 ? '_ALERT' : ''))}" data-directory-download="${escapeHtml(selectedDirectoryDownload)}" data-user-download="${escapeHtml(selectedUserDownload)}" data-imei-download="${escapeHtml(selectedImeiDownload)}" data-alert-download="${escapeHtml(selectedAlertDownload)}"${downloadType ? ` data-download-type="${escapeHtml(downloadType)}"` : ""}${userId ? ` data-user-id="${escapeHtml(userId)}"` : ""}${imei ? ` data-imei="${escapeHtml(imei)}"` : ""}${name ? ` data-name="${escapeHtml(name)}"` : ""}`;
 }
 
 function formatDeviceUpdatedTime(value) {
@@ -57,7 +57,7 @@ function renderDeviceRows(devices, userId = "", name = "") {
                 <td class="updated-time">${escapeHtml(formatDeviceUpdatedTime(device.device_updatedtime))}</td>
                 <td class="status-cell"><span class="status status-${device.status.toLowerCase()}">${device.status}</span></td>
                 ${selectedImeiDownload ? `<td class="action">` : ""}
-                ${selectedImeiDownload ? `<button class="download" type="button" ${getDownloadData({ userId, imei: device.deviceimei, name })} title="Download ${escapeHtml(device.deviceimei)}">&darr;</button>` : ""}
+                ${selectedImeiDownload ? `<button class="download" type="button" ${getDownloadData({ userId, imei: device.deviceimei, name, alertImei: selectedImeiDownload === 2 })} title="Download ${escapeHtml(device.deviceimei)}">${selectedImeiDownload === 2 ? '&#x1f514;&darr;' : '&darr;'}  </button>` : ""}
                 ${selectedImeiDownload ? `</td>` : ""}
             </tr>`).join("")
         : `<tr><td colspan="${selectedImeiDownload ? 5 : 4}">No devices found.</td></tr>`;
